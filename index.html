@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Mistake Finder - Fun Step Checker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Comic Sans MS', 'Trebuchet MS', 'Segoe UI', sans-serif;
+    background: linear-gradient(160deg, #fff6d5 0%, #d6f5ff 45%, #ffe0f0 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+    color: #33334d;
+  }
+  .sky-bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .bubble {
+    position: absolute; border-radius: 50%; opacity: 0.35;
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-22px)} }
+
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 720px; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .mascot { width: 120px; height: 120px; animation: bob 2.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-10px) rotate(3deg)} }
+  h1 {
+    font-size: 2.1rem; color: #ff5a8a;
+    text-shadow: 2px 2px 0 #fff, 4px 4px 0 #ffd166;
+    letter-spacing: 1px; margin-top: 6px;
+  }
+  .tagline { color: #6b6b8d; font-size: 1rem; margin-top: 8px; }
+
+  .card {
+    background: #ffffff; border-radius: 28px;
+    padding: 24px; margin-top: 20px;
+    box-shadow: 0 12px 0 #ffd166, 0 16px 30px rgba(120,120,180,.25);
+    border: 4px dashed #ffb3c9;
+  }
+  label { font-size: 1.1rem; color: #ff7aa2; font-weight: bold; }
+  textarea {
+    width: 100%; min-height: 170px; margin-top: 12px;
+    border: 3px solid #a0e7ff; border-radius: 18px;
+    padding: 16px; font-size: 1.05rem; resize: vertical;
+    font-family: 'Courier New', monospace; color: #33334d;
+    background: #f7fdff; outline: none; line-height: 1.7;
+  }
+  textarea:focus { border-color: #ffb3c9; box-shadow: 0 0 0 6px #ffe0f0; }
+
+  .hint { font-size: .85rem; color: #8a8ab0; margin-top: 8px; }
+  .hint code { background:#ffe9f2; border-radius:6px; padding:1px 6px; color:#ff5a8a; }
+
+  .btnrow { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  button {
+    border: none; cursor: pointer; font-family: inherit;
+    font-size: 1.05rem; font-weight: bold; border-radius: 999px;
+    padding: 14px 26px; transition: transform .08s, box-shadow .08s;
+  }
+  .check {
+    background: linear-gradient(180deg,#ff8fb3,#ff5a8a); color:#fff;
+    box-shadow: 0 6px 0 #d63d68; flex: 1; min-width: 160px;
+  }
+  .check:active { transform: translateY(4px); box-shadow: 0 2px 0 #d63d68; }
+  .ghost {
+    background:#fff; color:#ff7aa2; border: 3px solid #ffb3c9;
+    box-shadow: 0 5px 0 #ffd7e3;
+  }
+  .ghost:active { transform: translateY(3px); box-shadow:0 2px 0 #ffd7e3; }
+
+  .examples { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .chip {
+    background:#e8f9ff; border:2px solid #a0e7ff; color:#2aa7c4;
+    border-radius:999px; padding:8px 16px; font-size:.9rem; cursor:pointer;
+    font-weight:bold;
+  }
+  .chip:hover { background:#d0f2ff; }
+
+  #result { margin-top: 22px; }
+  .panel {
+    display:flex; gap:16px; align-items:flex-start;
+    border-radius: 22px; padding: 20px; animation: pop .25s ease;
+  }
+  @keyframes pop { from{transform:scale(.92);opacity:0} to{transform:scale(1);opacity:1} }
+  .panel.ok { background:#e6fbef; border:3px solid #7ee2a8; }
+  .panel.bad { background:#fff0f4; border:3px solid #ffb3c9; }
+  .panel.warn { background:#fffbe6; border:3px solid #ffd166; }
+  .face { flex: 0 0 auto; width: 62px; height: 62px; }
+  .panel h3 { font-size: 1.25rem; margin-bottom: 6px; }
+  .panel.ok h3 { color:#1f9d58; }
+  .panel.bad h3 { color:#ff5a8a; }
+  .panel.warn h3 { color:#c99a00; }
+  .panel p { font-size: .98rem; line-height: 1.55; color:#4a4a66; }
+  .step-list { margin-top: 10px; }
+  .step-row {
+    display:flex; align-items:center; gap:10px;
+    background:#fff; border-radius:12px; padding:8px 12px;
+    margin-top:6px; font-family:'Courier New',monospace; font-size:.95rem;
+  }
+  .step-row .num {
+    background:#ffd166; color:#8a5a00; border-radius:50%;
+    width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+    font-weight:bold; font-size:.85rem; flex:0 0 auto;
+  }
+  .step-row.good { border-left:6px solid #7ee2a8; }
+  .step-row.bad  { border-left:6px solid #ff5a8a; background:#fff5f8; }
+  .badge { margin-left:auto; font-size:.78rem; font-weight:bold; padding:2px 10px; border-radius:999px; }
+  .badge.good { background:#e6fbef; color:#1f9d58; }
+  .badge.bad { background:#ffe0ea; color:#ff5a8a; }
+
+  footer { text-align:center; margin-top: 30px; color:#a0a0c0; font-size:.85rem; }
+</style>
+</head>
+<body>
+<div class="sky-bubbles" id="bubbles"></div>
+
+<div class="wrap">
+  <header>
+    <!-- Cartoon owl teacher mascot -->
+    <svg class="mascot" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="60" cy="108" rx="34" ry="8" fill="#000" opacity="0.08"/>
+      <path d="M20 40 Q20 12 60 12 Q100 12 100 40 L100 80 Q100 104 60 104 Q20 104 20 80 Z" fill="#8ecae6"/>
+      <path d="M28 40 Q28 22 60 22 Q92 22 92 40 L92 78 Q92 96 60 96 Q28 96 28 78 Z" fill="#a7d8ee"/>
+      <!-- ear tufts -->
+      <path d="M30 26 L44 18 L46 34 Z" fill="#6bb7d6"/>
+      <path d="M90 26 L76 18 L74 34 Z" fill="#6bb7d6"/>
+      <!-- wings -->
+      <path d="M20 60 Q12 74 22 92 Q30 84 32 70 Z" fill="#6bb7d6"/>
+      <path d="M100 60 Q108 74 98 92 Q90 84 88 70 Z" fill="#6bb7d6"/>
+      <!-- eyes -->
+      <circle cx="45" cy="52" r="17" fill="#fff"/>
+      <circle cx="75" cy="52" r="17" fill="#fff"/>
+      <circle cx="48" cy="53" r="8" fill="#33334d"/>
+      <circle cx="72" cy="53" r="8" fill="#33334d"/>
+      <circle cx="51" cy="50" r="3" fill="#fff"/>
+      <circle cx="75" cy="50" r="3" fill="#fff"/>
+      <!-- beak -->
+      <path d="M55 68 L65 68 L60 78 Z" fill="#ffb703"/>
+      <!-- cheeks -->
+      <circle cx="32" cy="66" r="6" fill="#ff9eb5" opacity="0.6"/>
+      <circle cx="88" cy="66" r="6" fill="#ff9eb5" opacity="0.6"/>
+      <!-- grad cap -->
+      <path d="M60 6 L96 20 L60 34 L24 20 Z" fill="#33334d"/>
+      <rect x="52" y="30" width="16" height="10" fill="#33334d"/>
+      <path d="M96 20 L96 40" stroke="#33334d" stroke-width="3"/>
+      <circle cx="96" cy="42" r="4" fill="#ffd166"/>
+    </svg>
+    <h1>Math Mistake Finder</h1>
+    <p class="tagline">Type your steps, and I will spot where the maths went wrong!</p>
+  </header>
+
+  <div class="card">
+    <label for="steps">Your solution (one step per line):</label>
+    <textarea id="steps" spellcheck="false" placeholder="2*x + 6 = 10&#10;2*x = 4&#10;x = 2"></textarea>
+    <p class="hint">Use <code>*</code> to multiply and <code>^</code> for powers. Example: <code>2*x^2 + 3 = 11</code></p>
+
+    <div class="examples">
+      <span class="chip" onclick="loadExample('correct')">Try a correct one</span>
+      <span class="chip" onclick="loadExample('wrong')">Try one with a slip</span>
+    </div>
+
+    <div class="btnrow">
+      <button class="check" onclick="checkWork()">Check my work!</button>
+      <button class="ghost" onclick="clearAll()">Clear</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <footer>Made for students - friendly maths checking</footer>
+</div>
+
+<script>
+/* ---------- floating bubbles ---------- */
+(function(){
+  const colors = ['#ffd166','#a0e7ff','#ffb3c9','#b8f2c8','#d7c4ff'];
+  const box = document.getElementById('bubbles');
+  for(let i=0;i<14;i++){
+    const b = document.createElement('div');
+    b.className='bubble';
+    const s = 30 + Math.random()*70;
+    b.style.width=s+'px'; b.style.height=s+'px';
+    b.style.left=(Math.random()*100)+'%';
+    b.style.top=(Math.random()*100)+'%';
+    b.style.background=colors[i%colors.length];
+    b.style.animationDelay=(Math.random()*5)+'s';
+    box.appendChild(b);
+  }
+})();
+
+/* ---------- example loader ---------- */
+function loadExample(kind){
+  const ta = document.getElementById('steps');
+  if(kind==='correct'){
+    ta.value = "2*x + 6 = 10\n2*x = 4\nx = 2";
+  } else {
+    ta.value = "2*x + 6 = 10\n2*x = 16\nx = 8";
+  }
+  document.getElementById('result').innerHTML='';
+}
+function clearAll(){
+  document.getElementById('steps').value='';
+  document.getElementById('result').innerHTML='';
+}
+
+/* ---------- expression evaluation ---------- */
+function makeFn(expr){
+  const clean = expr.replace(/\^/g,'**');
+  // allow common maths names inside Function scope
+  return new Function('x', 'with(Math){ return (' + clean + '); }');
+}
+
+function diffFn(line){
+  // returns f(x) = lhs - rhs  (or expr if no '=')
+  const parts = line.split('=');
+  if(parts.length===1){
+    const f = makeFn(parts[0].trim());
+    return x => f(x);
+  }
+  if(parts.length!==2) throw new Error("too many '=' signs");
+  const L = makeFn(parts[0].trim());
+  const R = makeFn(parts[1].trim());
+  return x => L(x) - R(x);
+}
+
+/* two lines describe the same equation if their difference-functions
+   are proportional by a nonzero constant: d2 = c * d1 */
+function sameEquation(f1, f2){
+  const samples = [-7,-4,-2.3,-1,0,0.7,1,2.5,3,5,6.2,8,10,12];
+  let ratio = null, any = false, allZero1 = true;
+  for(const x of samples){
+    let a,b;
+    try { a = f1(x); b = f2(x); } catch(e){ continue; }
+    if(!isFinite(a) || !isFinite(b)) continue;
+    if(Math.abs(a) > 1e-7){
+      allZero1 = false;
+      const r = b/a;
+      if(ratio === null){ ratio = r; any = true; }
+      else if(Math.abs(r - ratio) > 1e-4 * Math.max(1,Math.abs(ratio))){
+        return false;
+      }
+    }
+  }
+  if(allZero1){
+    // first line is an identity like 0=0; require second also identity
+    for(const x of samples){
+      try { if(Math.abs(f2(x)) > 1e-7) return false; } catch(e){}
+    }
+    return true;
+  }
+  return any && Math.abs(ratio) > 1e-9;
+}
+
+/* ---------- cartoon faces ---------- */
+function face(kind){
+  if(kind==='happy') return `<svg class="face" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#7ee2a8"/><circle cx="21" cy="24" r="4" fill="#1f7a4d"/><circle cx="39" cy="24" r="4" fill="#1f7a4d"/><path d="M18 36 Q30 48 42 36" stroke="#1f7a4d" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+  if(kind==='sad') return `<svg class="face" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#ffb3c9"/><circle cx="21" cy="24" r="4" fill="#c23b63"/><circle cx="39" cy="24" r="4" fill="#c23b63"/><path d="M18 42 Q30 32 42 42" stroke="#c23b63" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+  return `<svg class="face" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#ffd166"/><circle cx="21" cy="25" r="4" fill="#a37700"/><circle cx="39" cy="25" r="4" fill="#a37700"/><line x1="20" y1="40" x2="40" y2="40" stroke="#a37700" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------- main check ---------- */
+function checkWork(){
+  const raw = document.getElementById('steps').value;
+  const lines = raw.split('\n').map(s=>s.trim()).filter(s=>s.length>0);
+  const out = document.getElementById('result');
+
+  if(lines.length < 2){
+    out.innerHTML = `<div class="panel warn">${face('meh')}<div><h3>Need at least two steps</h3><p>Please enter two or more lines so I have something to compare.</p></div></div>`;
+    return;
+  }
+
+  let funcs = [], parseErr = null;
+  for(let i=0;i<lines.length;i++){
+    try { funcs.push(diffFn(lines[i])); }
+    catch(e){ parseErr = {i, e}; break; }
+    funcs[funcs.length-1]._ok = true;
+  }
+
+  if(parseErr){
+    out.innerHTML = `<div class="panel bad">${face('sad')}<div><h3>I could not read step ${parseErr.i+1}</h3><p>"${escapeHtml(lines[parseErr.i])}"<br>Check for a typo. Use <b>*</b> for multiply, <b>^</b> for powers.</p></div></div>`;
+    return;
+  }
+
+  let firstBad = -1;
+  const good = new Array(lines.length).fill(true);
+  for(let i=1;i<lines.length;i++){
+    let eq;
+    try { eq = sameEquation(funcs[i-1], funcs[i]); }
+    catch(e){ eq = false; }
+    if(!eq){
+      if(firstBad === -1) firstBad = i;
+      good[i] = false;
+    }
+  }
+
+  let html = '';
+  if(firstBad === -1){
+    html += `<div class="panel ok">${face('happy')}<div><h3>All steps check out!</h3><p>Every line matches the one before it. Great working - your maths is consistent all the way down.</p></div></div>`;
+  } else {
+    html += `<div class="panel bad">${face('sad')}<div><h3>Oops! The slip is at step ${firstBad+1}</h3><p>"${escapeHtml(lines[firstBad])}" does not match the step before it. Re-check your arithmetic or the rule you applied here.</p></div></div>`;
+  }
+
+  html += `<div class="step-list">`;
+  lines.forEach((line,i)=>{
+    const isGood = good[i];
+    html += `<div class="step-row ${isGood?'good':'bad'}"><span class="num">${i+1}</span><span>${escapeHtml(line)}</span><span class="badge ${isGood?'good':'bad'}">${isGood?'OK':'check'}</span></div>`;
+  });
+  html += `</div>`;
+
+  out.innerHTML = html;
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
